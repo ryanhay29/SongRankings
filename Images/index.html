@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Song Ranker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #ffffff;
+    --surface: #f5f5f5;
+    --surface2: #eeeeee;
+    --border: rgba(0,0,0,0.08);
+    --border-hover: rgba(0,0,0,0.18);
+    --text: #1a1a1a;
+    --muted: #777;
+    --accent: #6b30d2;
+    --accent2: #a855f7;
+    --rank-color: #7c3aed;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    padding: 0 0 80px;
+  }
+
+  header {
+    text-align: center;
+    padding: 64px 24px 40px;
+    position: relative;
+  }
+
+  header::after {
+    content: '';
+    display: block;
+    width: 60px;
+    height: 2px;
+    background: var(--accent);
+    margin: 20px auto 0;
+  }
+
+  header h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(2.2rem, 5vw, 3.8rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+
+  header h1 span {
+    color: var(--accent);
+  }
+
+  header p {
+    margin-top: 16px;
+    font-size: 1rem;
+    color: var(--muted);
+    font-weight: 300;
+    letter-spacing: 0.01em;
+  }
+
+  .name-section {
+    max-width: 680px;
+    margin: 0 auto 32px;
+    padding: 0 24px;
+  }
+
+  .name-section label {
+    display: block;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .name-section input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 18px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .name-section input:focus {
+    border-color: var(--accent);
+  }
+
+  .name-section input::placeholder {
+    color: var(--muted);
+    opacity: 0.6;
+  }
+
+  .list-container {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  .list-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    padding: 0 4px;
+  }
+
+  .list-header span {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .song-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .song-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    cursor: grab;
+    user-select: none;
+    transition: border-color 0.2s, background 0.2s, box-shadow 0.2s, transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.6s;
+    position: relative;
+  }
+
+  .song-item:hover {
+    border-color: var(--accent);
+    background: var(--surface2);
+    box-shadow: 0 4px 12px rgba(124, 58, 237, 0.15);
+  }
+
+  .song-item.dragging {
+    cursor: grabbing;
+    border-color: var(--accent);
+    border-width: 2px;
+    background: var(--surface2);
+    box-shadow: 0 12px 30px rgba(124, 58, 237, 0.3);
+    z-index: 100;
+    opacity: 1;
+  }
+
+  .song-item.drag-over {
+    border: 2px dashed var(--accent);
+    background-color: rgba(124, 58, 237, 0.05);
+    opacity: 1;
+    transform: scaleY(1.1);
+  }
+
+  .rank-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--rank-color);
+    min-width: 22px;
+    text-align: center;
+    opacity: 0.9;
+  }
+
+  .song-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .song-icon img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 9px;
+  }
+
+  .song-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .song-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--text);
+  }
+
+  .song-artist {
+    font-size: 0.8rem;
+    color: var(--muted);
+    font-weight: 300;
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .drag-handle {
+    display: flex;
+    flex-direction: column;
+    gap: 3.5px;
+    padding: 4px;
+    opacity: 0.3;
+    transition: opacity 0.15s, color 0.15s;
+    flex-shrink: 0;
+    color: var(--muted);
+  }
+
+  .song-item:hover .drag-handle {
+    opacity: 1;
+    color: var(--accent);
+  }
+
+  .song-item.dragging .drag-handle {
+    color: var(--accent);
+    opacity: 1;
+  }
+
+  .drag-handle span {
+    display: block;
+    width: 18px;
+    height: 1.5px;
+    background: var(--text);
+    border-radius: 2px;
+  }
+
+  .submit-section {
+    max-width: 680px;
+    margin: 40px auto 0;
+    padding: 0 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .submit-btn {
+    width: 100%;
+    padding: 18px;
+    background: var(--accent);
+    color: #ffffff;
+    border: none;
+    border-radius: 12px;
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+  }
+
+  .submit-btn:hover { opacity: 0.88; }
+  .submit-btn:active { transform: scale(0.99); }
+  .submit-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .submit-note {
+    font-size: 0.8rem;
+    color: var(--muted);
+    text-align: center;
+    font-weight: 300;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: #1e1e24;
+    border: 1px solid var(--border-hover);
+    border-radius: 10px;
+    padding: 14px 24px;
+    font-size: 0.9rem;
+    color: var(--text);
+    opacity: 0;
+    transition: opacity 0.3s, transform 0.3s;
+    pointer-events: none;
+    z-index: 999;
+    white-space: nowrap;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .toast.success { border-color: #4caf50; color: #2e7d32; }
+  .toast.error { border-color: var(--accent2); color: #7c3aed; }
+
+  .top-zone { position: relative; }
+  .top-zone::before {
+    content: '▲ MOST FAVOURITE';
+    position: absolute;
+    left: 0;
+    top: -22px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+    opacity: 0.6;
+  }
+
+  .bottom-label {
+    text-align: right;
+    margin-top: 6px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    opacity: 0.5;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1><span>SONG RANKINGS</span></h1>
+  <p>Drag to reorder &mdash; #1 is your favourite, #15 is your least favourite</p>
+</header>
+
+<div class="name-section">
+  <label for="voter-name">Your name</label>
+  <input type="text" id="voter-name" placeholder="Enter your name before submitting…" autocomplete="off">
+</div>
+
+<div class="list-container">
+  <div class="list-header top-zone">
+    <span>drag to reorder</span>
+  </div>
+
+  <ul class="song-list" id="songList">
+  </ul>
+
+  <p class="bottom-label">▼ LEAST FAVOURITE</p>
+</div>
+
+<div class="submit-section">
+  <button class="submit-btn" id="submitBtn" onclick="submitRankings()">Submit</button>
+  <p class="submit-note">Your rankings will be emailed as a text file &mdash; make sure your name is filled in above.</p>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SONGS = [
+  { title: "This Fire", artist: "Franz Ferdinand", image: "images/this-fire.webp" },
+  { title: "Basket Case", artist: "Green Day", image: "images/basket-case.webp" },
+  { title: "Finesse", artist: "Bruno Mars", image: "images/finesse.webp" },
+  { title: "Saved By A Waif", artist: "Alvvays", image: "images/saved-by-a-waif.webp" },
+  { title: "Gallons of Rubbing Alcohol Flow Through the Strip", artist: "Nirvana", image: "images/gallons-of-rubbing-alcohol-flow-through-the-strip.webp" },
+  { title: "Bring Me To Life", artist: "Evanescence", image: "images/bring-me-to-life.webp" },
+  { title: "Beggin'", artist: "Måneskin", image: "images/beggin.webp" },
+  { title: "Tadow", artist: "Masego", image: "images/tadow.webp" },
+  { title: "Creep", artist: "Radiohead", image: "images/creep.webp" },
+  { title: "Jump Rope Gazers", artist: "The Beths", image: "images/jump-rope-gazers.webp" },
+  { title: "Through The Fire And Flames", artist: "DragonForce", image: "images/through-the-fire-and-flames.webp" },
+  { title: "Hot N Cold", artist: "Katy Perry", image: "images/hot-n-cold.webp" },
+  { title: "Wait", artist: "Shawnee Dez", image: "images/wait.webp" },
+  { title: "My Hero", artist: "Foo Fighters", image: "images/my-hero.webp" },
+  { title: "Take On Me", artist: "a-ha", image: "images/take-on-me.webp" },
+];
+
+const MUSIC_NOTE_SVG = `<svg viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg" width="44" height="44">
+  <rect width="44" height="44" rx="10" fill="#f0f0f0"/>
+  <path d="M28 12v14.5A4 4 0 1 1 24 22.5V16l-8 2v12.5A4 4 0 1 1 12 26.5V14l16-4z" fill="#7c3aed" opacity="0.85"/>
+</svg>`;
+
+let dragSrc = null;
+
+function getSongsOrder() {
+  const ul = document.getElementById('songList');
+  return [...ul.querySelectorAll('.song-item')].map(item => {
+    const title = item.querySelector('.song-title').textContent;
+    const artist = item.querySelector('.song-artist').textContent;
+    return SONGS.find(s => s.title === title && s.artist === artist);
+  });
+}
+
+function saveSongsToStorage() {
+  const order = getSongsOrder();
+  localStorage.setItem('songRankings', JSON.stringify(order.map(s => s.title)));
+}
+
+function shuffleArray(array) {
+  const shuffled = [...array];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled;
+}
+
+function loadSongsFromStorage() {
+  const saved = localStorage.getItem('songRankings');
+  if (!saved) {
+    const shuffled = shuffleArray(SONGS);
+    localStorage.setItem('songRankings', JSON.stringify(shuffled.map(s => s.title)));
+    return shuffled;
+  }
+  const titles = JSON.parse(saved);
+  return titles.map(title => SONGS.find(s => s.title === title)).filter(Boolean);
+}
+
+function buildList() {
+  const ul = document.getElementById('songList');
+  const songsToRender = loadSongsFromStorage();
+  songsToRender.forEach((song, i) => {
+    const li = document.createElement('li');
+    li.className = 'song-item';
+    li.draggable = true;
+    li.dataset.index = i;
+    li.innerHTML = `
+      <span class="rank-num">${i + 1}</span>
+      <div class="song-icon">${song.image ? `<img src="images/${song.image}" alt="${song.title}">` : MUSIC_NOTE_SVG}</div>
+      <div class="song-info">
+        <div class="song-title">${song.title}</div>
+        <div class="song-artist">${song.artist}</div>
+      </div>
+      <div class="drag-handle"><span></span><span></span><span></span></div>
+    `;
+
+    li.addEventListener('dragstart', handleDragStart);
+    li.addEventListener('dragover', handleDragOver);
+    li.addEventListener('dragleave', handleDragLeave);
+    li.addEventListener('drop', handleDrop);
+    li.addEventListener('dragend', handleDragEnd);
+
+    li.addEventListener('touchstart', handleTouchStart, { passive: true });
+    li.addEventListener('touchmove', handleTouchMove, { passive: false });
+    li.addEventListener('touchend', handleTouchEnd);
+
+    ul.appendChild(li);
+  });
+  updateRankClasses();
+}
+
+function persistVoterName() {
+  const nameInput = document.getElementById('voter-name');
+  nameInput.addEventListener('change', () => {
+    localStorage.setItem('voterName', nameInput.value);
+  });
+  const saved = localStorage.getItem('voterName');
+  if (saved) nameInput.value = saved;
+}
+
+function handleDragStart(e) {
+  dragSrc = this;
+  document.querySelectorAll('.song-item').forEach(el => el.classList.remove('drag-over'));
+  this.classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/html', this.innerHTML);
+}
+
+function handleDragOver(e) {
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  if (this !== dragSrc) {
+    const ul = document.getElementById('songList');
+    const items = [...ul.querySelectorAll('.song-item')];
+    const fromIdx = items.indexOf(dragSrc);
+    const toIdx = items.indexOf(this);
+    
+    document.querySelectorAll('.song-item').forEach(el => el.classList.remove('drag-over'));
+    this.classList.add('drag-over');
+    
+    // Reorder items in real-time for smooth visual feedback
+    if (fromIdx < toIdx) {
+      this.parentNode.insertBefore(dragSrc, this.nextSibling);
+    } else {
+      this.parentNode.insertBefore(dragSrc, this);
+    }
+  }
+  return false;
+}
+
+function handleDragLeave() {
+  this.classList.remove('drag-over');
+}
+
+function handleDrop(e) {
+  e.stopPropagation();
+  document.querySelectorAll('.song-item').forEach(el => el.classList.remove('drag-over'));
+  updateRankNumbers();
+  return false;
+}
+
+function handleDragEnd() {
+  document.querySelectorAll('.song-item').forEach(el => {
+    el.classList.remove('dragging', 'drag-over');
+  });
+  dragSrc = null;
+  updateRankNumbers();
+}
+
+let touchItem = null, touchClone = null, touchOffsetY = 0;
+
+function handleTouchStart(e) {
+  touchItem = this;
+  const touch = e.touches[0];
+  const rect = this.getBoundingClientRect();
+  touchOffsetY = touch.clientY - rect.top;
+
+  touchClone = this.cloneNode(true);
+  touchClone.style.cssText = `
+    position: fixed; left: ${rect.left}px; top: ${rect.top}px;
+    width: ${rect.width}px; opacity: 0.9; pointer-events: none;
+    z-index: 9999;
+    border-radius: 12px; border: 2px solid var(--accent);
+    display: flex; align-items: center; gap: 14px; padding: 14px 16px;
+    background: var(--surface2);
+    box-shadow: 0 12px 30px rgba(124, 58, 237, 0.3);
+    transition: none;
+  `;
+  document.body.appendChild(touchClone);
+  this.style.opacity = '0.3';
+}
+
+function handleTouchMove(e) {
+  e.preventDefault();
+  if (!touchClone) return;
+  const touch = e.touches[0];
+  touchClone.style.top = (touch.clientY - touchOffsetY) + 'px';
+
+  const ul = document.getElementById('songList');
+  const items = [...ul.querySelectorAll('.song-item')].filter(el => el !== touchItem);
+  items.forEach(el => el.classList.remove('drag-over'));
+
+  const target = items.find(el => {
+    const r = el.getBoundingClientRect();
+    return touch.clientY > r.top && touch.clientY < r.bottom;
+  });
+  if (target) target.classList.add('drag-over');
+}
+
+function handleTouchEnd(e) {
+  if (!touchClone) return;
+  touchClone.remove(); touchClone = null;
+  touchItem.style.opacity = '';
+
+  const touch = e.changedTouches[0];
+  const ul = document.getElementById('songList');
+  const items = [...ul.querySelectorAll('.song-item')].filter(el => el !== touchItem);
+  items.forEach(el => el.classList.remove('drag-over'));
+
+  const target = items.find(el => {
+    const r = el.getBoundingClientRect();
+    return touch.clientY > r.top && touch.clientY < r.bottom;
+  });
+
+  if (target) {
+    const allItems = [...ul.querySelectorAll('.song-item')];
+    const fromIdx = allItems.indexOf(touchItem);
+    const toIdx = allItems.indexOf(target);
+    if (fromIdx < toIdx) ul.insertBefore(touchItem, target.nextSibling);
+    else ul.insertBefore(touchItem, target);
+  }
+  updateRankNumbers();
+  touchItem = null;
+}
+
+function updateRankNumbers() {
+  const items = document.querySelectorAll('.song-item');
+  items.forEach((item, i) => {
+    item.querySelector('.rank-num').textContent = i + 1;
+  });
+  updateRankClasses();
+  saveSongsToStorage();
+}
+
+function updateRankClasses() {
+  // Rank classes removed
+}
+
+function getCurrentRankings() {
+  const items = document.querySelectorAll('.song-item');
+  return [...items].map((item, i) => {
+    const title = item.querySelector('.song-title').textContent;
+    const artist = item.querySelector('.song-artist').textContent;
+    return `${i + 1}. ${title} — ${artist}`;
+  });
+}
+
+function showToast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + type;
+  setTimeout(() => { t.className = 'toast'; }, 3500);
+}
+
+async function submitRankings() {
+  const name = document.getElementById('voter-name').value.trim();
+  if (!name) { showToast('Please enter your name first!', 'error'); return; }
+
+  const rankings = getCurrentRankings();
+  const now = new Date().toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
+  const body = `Song Rankings from ${name}\nSubmitted: ${now}\n\n${rankings.join('\n')}`;
+
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+  btn.textContent = 'Sending…';
+
+  try {
+    const formData = new FormData();
+    formData.append('name', name);
+    formData.append('_subject', `Song Rankings from ${name}`);
+    formData.append('_template', 'box');
+    formData.append('rankings', body);
+    formData.append('_captcha', 'false');
+
+    const res = await fetch('https://formsubmit.co/ryanhay2028@u.northwestern.edu', {
+      method: 'POST',
+      body: formData,
+      headers: { 'Accept': 'application/json' }
+    });
+
+    if (res.ok) {
+      showToast('Rankings submitted! ✓', 'success');
+      btn.textContent = 'Submitted!';
+    } else {
+      throw new Error('Server error');
+    }
+  } catch (err) {
+    showToast('Something went wrong — try again.', 'error');
+    btn.disabled = false;
+    btn.textContent = 'Submit';
+  }
+}
+
+buildList();
+persistVoterName();
+</script>
+</body>
+</html>
